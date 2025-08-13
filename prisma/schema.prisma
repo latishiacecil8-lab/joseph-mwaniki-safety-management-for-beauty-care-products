@@ -1,0 +1,154 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String   // Should be hashed in production
+  name      String
+  role      AdminRole @default(ADMIN)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("admins")
+}
+
+model Quiz {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  type        QuizType @default(COMPREHENSIVE)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  questions QuizQuestion[]
+  responses QuizResponse[]
+
+  @@map("quizzes")
+}
+
+model Question {
+  id       String       @id @default(cuid())
+  text     String
+  type     QuestionType @default(MULTIPLE_CHOICE)
+  category String
+  riskWeight Float      @default(1.0)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  answers      Answer[]
+  quizQuestions QuizQuestion[]
+  responses    ResponseAnswer[]
+
+  @@map("questions")
+}
+
+model Answer {
+  id         String  @id @default(cuid())
+  questionId String
+  text       String
+  value      Int     // Risk score value
+  isCorrect  Boolean @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  responses  ResponseAnswer[]
+
+  @@map("answers")
+}
+
+model QuizQuestion {
+  id         String @id @default(cuid())
+  quizId     String
+  questionId String
+  order      Int
+  createdAt  DateTime @default(now())
+
+  quiz     Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([quizId, questionId])
+  @@unique([quizId, order])
+  @@map("quiz_questions")
+}
+
+model QuizResponse {
+  id           String      @id @default(cuid())
+  quizId       String
+  userId       String?     // Optional for anonymous users
+  userEmail    String?     // Optional email for follow-up
+  userName     String?     // Optional name
+  totalScore   Int
+  maxScore     Int
+  riskLevel    RiskLevel
+  completedAt  DateTime    @default(now())
+  ipAddress    String?
+  userAgent    String?
+
+  quiz     Quiz             @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  answers  ResponseAnswer[]
+
+  @@map("quiz_responses")
+}
+
+model ResponseAnswer {
+  id         String @id @default(cuid())
+  responseId String
+  questionId String
+  answerId   String
+  createdAt  DateTime @default(now())
+
+  response QuizResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  question Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answer   Answer       @relation(fields: [answerId], references: [id], onDelete: Cascade)
+
+  @@unique([responseId, questionId])
+  @@map("response_answers")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String?  @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+// Enums
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+  MODERATOR
+}
+
+enum QuizType {
+  COMPREHENSIVE
+  QUICK
+  CUSTOM
+}
+
+enum QuestionType {
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  RATING_SCALE
+}
+
+enum RiskLevel {
+  LOW
+  MODERATE
+  HIGH
+  CRITICAL
+}
