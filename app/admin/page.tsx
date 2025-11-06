@@ -85,7 +85,7 @@ function AdminDashboardContent() {
       <div className="container mx-auto px-4 py-8 max-w-6xl">
         {/* Quick Actions */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer" asChild>
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
             <Link href="/admin/responses">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">View All Responses</CardTitle>
@@ -98,7 +98,7 @@ function AdminDashboardContent() {
             </Link>
           </Card>
 
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer" asChild>
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
             <Link href="/admin/analytics">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Analytics Dashboard</CardTitle>

@@ -58,6 +58,9 @@ export default function HomePage() {
               <Link href="#quiz-selection" className="text-slate-600 hover:text-blue-600 transition-colors">
                 Take Quiz
               </Link>
+              <Link href="/login" className="text-slate-600 hover:text-blue-600 transition-colors">
+                Sign In
+              </Link>
               <Link href="/admin" className="text-slate-600 hover:text-blue-600 transition-colors">
                 Admin
               </Link>
@@ -87,11 +90,13 @@ export default function HomePage() {
               <Button
                 size="lg"
                 className="bg-blue-600 hover:bg-sky-500 text-white px-8 py-3 text-lg transition-all duration-200 transform hover:scale-105"
-                onClick={() => document.getElementById("quiz-selection")?.scrollIntoView({ behavior: "smooth" })}
+                asChild
                 aria-label="Start your beauty safety assessment"
               >
-                Start Your Assessment
-                <ArrowRight className="ml-2 w-5 h-5" />
+                <Link href="/register">
+                  Start Your Assessment
+                  <ArrowRight className="ml-2 w-5 h-5" />
+                </Link>
               </Button>
               <Button
                 variant="outline"
@@ -183,6 +188,16 @@ export default function HomePage() {
             <div className="text-center mb-12">
               <h2 className="font-serif font-bold text-3xl text-slate-800 mb-4">Choose Your Assessment</h2>
               <p className="text-slate-600">Select the assessment that best fits your needs and available time.</p>
+              <p className="text-sm text-blue-600 mt-2">
+                <Link href="/register" className="hover:underline">
+                  Create an account
+                </Link>{" "}
+                or{" "}
+                <Link href="/login" className="hover:underline">
+                  sign in
+                </Link>{" "}
+                to save your results and track your progress.
+              </p>
             </div>
 
             {error && (
@@ -255,11 +270,11 @@ export default function HomePage() {
                 disabled={!selectedQuiz}
                 className="bg-blue-600 hover:bg-sky-500 text-white px-8 py-3 text-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
                 asChild={!!selectedQuiz}
-                aria-label={selectedQuiz ? "Begin selected assessment" : "Select an assessment first"}
+                aria-label={selectedQuiz ? "Sign in to begin assessment" : "Select an assessment first"}
               >
                 {selectedQuiz ? (
-                  <Link href={`/quiz/${selectedQuiz}`}>
-                    Begin Assessment
+                  <Link href={`/login?redirect=/quiz/${selectedQuiz}`}>
+                    Sign In to Begin
                     <ArrowRight className="ml-2 w-5 h-5" />
                   </Link>
                 ) : (

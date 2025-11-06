@@ -29,76 +29,40 @@ export default function QuizPage() {
   const [error, setError] = useState<string>("")
   const [isLoading, setIsLoading] = useState(true)
 
-  const currentAnswer = answers.find((a) => a.questionId === quiz?.questions[currentQuestionIndex]?.id)
-  const isLastQuestion = quiz?.questions.length ? currentQuestionIndex === quiz.questions.length - 1 : false
-  const currentQuestion = quiz?.questions[currentQuestionIndex]
+  const currentQuestion = quiz?.questions?.[currentQuestionIndex]
+  const currentAnswer = answers.find((a) => a.questionId === currentQuestion?.id)
+  const isLastQuestion = currentQuestionIndex === (quiz?.questions.length ?? 0) - 1
   const progress = quiz?.questions.length ? ((currentQuestionIndex + 1) / quiz.questions.length) * 100 : 0
 
   useEffect(() => {
-    try {
-      const loadedQuiz = getQuiz(quizId)
-      if (!loadedQuiz) {
-        setError("Quiz not found. Please check the URL and try again.")
-        return
+    const loadQuiz = async () => {
+      try {
+        const loadedQuiz = getQuiz(quizId)
+        if (!loadedQuiz) {
+          setError("Quiz not found. Please check the URL and try again.")
+          return
+        }
+        setQuiz(loadedQuiz)
+      } catch (err) {
+        setError("Failed to load quiz. Please try again.")
+        console.error("Quiz loading error:", err)
+      } finally {
+        setIsLoading(false)
       }
-      setQuiz(loadedQuiz)
-    } catch (err) {
-      setError("Failed to load quiz. Please try again.")
-      console.error("Quiz loading error:", err)
-    } finally {
-      setIsLoading(false)
     }
+    loadQuiz()
   }, [quizId])
 
   useEffect(() => {
-    // Set selected option when navigating between questions
-    if (currentAnswer) {
-      setSelectedOption(currentAnswer.selectedOptions[0] || "")
-    } else {
-      setSelectedOption("")
-    }
+    setSelectedOption(currentAnswer?.selectedOptions[0] || "")
   }, [currentQuestionIndex, currentAnswer])
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center">
-        <div className="text-center">
-          <LoadingSpinner size="lg" className="mx-auto mb-4" />
-          <p className="text-slate-600">Loading assessment...</p>
-        </div>
-      </div>
-    )
-  }
-
-  if (error || !quiz) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center p-4">
-        <Card className="max-w-md mx-auto">
-          <CardHeader className="text-center">
-            <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-            <CardTitle>Unable to Load Quiz</CardTitle>
-          </CardHeader>
-          <CardContent className="text-center space-y-4">
-            <p className="text-slate-600">{error || "The requested quiz could not be found."}</p>
-            <div className="flex gap-2">
-              <Button asChild className="flex-1">
-                <Link href="/">Return Home</Link>
-              </Button>
-              <Button variant="outline" onClick={() => window.location.reload()} className="flex-1">
-                Try Again
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    )
-  }
-
   const handleOptionSelect = (optionId: string) => {
+    if (!currentQuestion) return
+    
     setSelectedOption(optionId)
     setError("")
 
-    // Update or create answer
     const newAnswer: Answer = {
       id: currentAnswer?.id || generateId(),
       questionId: currentQuestion.id,
@@ -106,10 +70,10 @@ export default function QuizPage() {
       selectedOptions: [optionId],
     }
 
-    setAnswers((prev) => {
-      const filtered = prev.filter((a) => a.questionId !== currentQuestion.id)
-      return [...filtered, newAnswer]
-    })
+    setAnswers((prev) => [
+      ...prev.filter((a) => a.questionId !== currentQuestion.id),
+      newAnswer
+    ])
   }
 
   const handleNext = () => {
@@ -134,7 +98,7 @@ export default function QuizPage() {
   }
 
   const handleSubmit = async () => {
-    if (answers.length !== quiz.questions.length) {
+    if (!quiz || answers.length !== quiz.questions.length) {
       setError("Please answer all questions before submitting.")
       return
     }
@@ -155,32 +119,56 @@ export default function QuizPage() {
         riskLevel: level,
       }
 
-      saveQuizResponse(response)
-
-      // Navigate to results page
+      await saveQuizResponse(response)
       router.push(`/results/${response.id}`)
     } catch (error) {
       console.error("Error submitting quiz:", error)
       setError("Failed to submit your responses. Please try again.")
+    } finally {
       setIsSubmitting(false)
     }
   }
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center">
+        <div className="text-center">
+          <LoadingSpinner size="lg" className="mx-auto mb-4" />
+          <p className="text-slate-600">Loading assessment...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error || !quiz || !currentQuestion) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center p-4">
+        <Card className="max-w-md mx-auto">
+          <CardHeader className="text-center">
+            <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
+            <CardTitle>{error ? "Error" : "Quiz Not Found"}</CardTitle>
+          </CardHeader>
+          <CardContent className="text-center space-y-4">
+            <p className="text-slate-600">{error || "The requested quiz could not be found."}</p>
+            <Button asChild>
+              <Link href="/">Return Home</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
-      {/* Header */}
       <header className="border-b bg-white/80 backdrop-blur-sm sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
-            <Link
-              href="/"
-              className="flex items-center gap-2 text-slate-600 hover:text-blue-600 transition-colors"
-              aria-label="Return to homepage"
-            >
+            <Link href="/" className="flex items-center gap-2 text-slate-600 hover:text-blue-600 transition-colors">
               <ArrowLeft className="w-5 h-5" />
               Back to Home
             </Link>
-            <div className="text-sm text-slate-600" aria-live="polite">
+            <div className="text-sm text-slate-600">
               Question {currentQuestionIndex + 1} of {quiz.questions.length}
             </div>
           </div>
@@ -188,16 +176,14 @@ export default function QuizPage() {
       </header>
 
       <div className="container mx-auto px-4 py-8 max-w-2xl">
-        {/* Progress */}
         <div className="mb-8">
           <div className="flex justify-between items-center mb-2">
             <span className="text-sm font-medium text-slate-600">Progress</span>
             <span className="text-sm text-slate-500">{Math.round(progress)}%</span>
           </div>
-          <Progress value={progress} className="h-2" aria-label={`Quiz progress: ${Math.round(progress)}%`} />
+          <Progress value={progress} className="h-2" />
         </div>
 
-        {/* Error Alert */}
         {error && (
           <Alert variant="destructive" className="mb-6">
             <AlertCircle className="h-4 w-4" />
@@ -205,16 +191,11 @@ export default function QuizPage() {
           </Alert>
         )}
 
-        {/* Question Card */}
         <Card className="mb-8 border-slate-200 shadow-lg">
           <CardHeader className="pb-6">
             <CardTitle className="font-serif text-2xl text-slate-800 leading-relaxed">
               {currentQuestion.text}
-              {currentQuestion.required && (
-                <span className="text-red-500 ml-1" aria-label="required">
-                  *
-                </span>
-              )}
+              {currentQuestion.required && <span className="text-red-500 ml-1">*</span>}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -222,12 +203,11 @@ export default function QuizPage() {
               value={selectedOption}
               onValueChange={handleOptionSelect}
               className="space-y-4"
-              aria-label="Answer options"
             >
               {currentQuestion.options?.map((option) => (
                 <div
                   key={option.id}
-                  className={`flex items-start space-x-3 p-4 rounded-lg border transition-all duration-200 cursor-pointer hover:bg-slate-50 focus-within:ring-2 focus-within:ring-blue-500 focus-within:ring-offset-2 ${
+                  className={`flex items-start space-x-3 p-4 rounded-lg border transition-all duration-200 cursor-pointer hover:bg-slate-50 ${
                     selectedOption === option.id ? "border-blue-500 bg-blue-50" : "border-slate-200"
                   }`}
                   onClick={() => handleOptionSelect(option.id)}
@@ -237,7 +217,7 @@ export default function QuizPage() {
                     {option.text}
                   </Label>
                   {selectedOption === option.id && (
-                    <CheckCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-1" aria-hidden="true" />
+                    <CheckCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-1" />
                   )}
                 </div>
               ))}
@@ -245,14 +225,12 @@ export default function QuizPage() {
           </CardContent>
         </Card>
 
-        {/* Navigation */}
         <div className="flex justify-between items-center">
           <Button
             variant="outline"
             onClick={handlePrevious}
             disabled={currentQuestionIndex === 0}
             className="px-6 bg-transparent"
-            aria-label="Go to previous question"
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
             Previous
@@ -262,7 +240,6 @@ export default function QuizPage() {
             onClick={handleNext}
             disabled={!selectedOption || isSubmitting}
             className="bg-blue-600 hover:bg-sky-500 px-6"
-            aria-label={isLastQuestion ? "Complete assessment" : "Go to next question"}
           >
             {isSubmitting ? (
               <>
@@ -283,7 +260,6 @@ export default function QuizPage() {
           </Button>
         </div>
 
-        {/* Quiz Info */}
         <div className="mt-8 text-center">
           <p className="text-sm text-slate-500">
             {quiz.title} • {quiz.questions.length} Questions

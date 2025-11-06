@@ -131,8 +131,17 @@ export default function AdminLoginPage() {
             </Button>
           </form>
 
+          <div className="mt-6 text-center">
+            <p className="text-sm text-gray-600">
+              Need an admin account?{" "}
+              <Link href="/admin/register" className="text-blue-600 hover:underline">
+                Register here
+              </Link>
+            </p>
+          </div>
+
           {/* Demo Credentials */}
-          <div className="mt-6 p-4 bg-blue-50 rounded-lg">
+          <div className="mt-4 p-4 bg-blue-50 rounded-lg">
             <h4 className="font-medium text-blue-800 mb-2">Demo Credentials</h4>
             <div className="text-sm text-blue-700 space-y-1">
               <p>

@@ -12,10 +12,12 @@ datasource db {
 
 model Admin {
   id        String   @id @default(cuid())
-  email     String   @unique
-  password  String   // Should be hashed in production
-  name      String
-  role      AdminRole @default(ADMIN)
+  email     String?  @unique
+  password  String?
+   name      String?    // for seed.ts
+  role      AdminRole?  // for seed.ts
+  firstName String?   // <-- make optional
+  lastName  String?   // <-- make optional
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -120,7 +122,9 @@ model ResponseAnswer {
 model User {
   id        String   @id @default(cuid())
   email     String?  @unique
-  name      String?
+  password  String?  // Should be hashed in production
+  firstName String?
+  lastName  String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
